@@ -1,6 +1,6 @@
 # AgTech Weather Dashboard
 
-A weather API code-along, deployed on Vercel.
+[Open the live weather dashboard on Vercel](https://agtech-weather-dashboard.vercel.app/)
 
 Open the dashboard to see the latest available New York weather in Fahrenheit. The card shows the weather icon, temperature, feels-like temperature, condition, and place. The observation time below the card uses your local time zone. Open **Weather settings** to try other coordinates. For London, enter latitude `51.5074` and longitude `-0.1278`, then select **Get weather**.
 
