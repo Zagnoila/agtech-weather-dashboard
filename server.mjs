@@ -15,28 +15,23 @@ async function currentWeather(query, env) {
     lat: Number(lat).toFixed(4), lon: Number(lon).toFixed(4),
     units: "imperial", appid: env.OPENWEATHER_API_KEY
   });
-  let phase = "fetch";
   try {
     const response = await fetch(url.toString(), {
-      redirect: "error",
+      redirect: "manual",
+      signal: AbortSignal.timeout(10000),
       headers: { Accept: "application/json", "User-Agent": "AgTech-Weather-Dashboard/1.0" }
     });
     if (!response.ok) {
-      const body = await response.text();
-      const providerCode = body.match(/error code: (\d{3,5})/i)?.[1];
-      console.warn("Weather service rejected request", response.status, providerCode || "");
-      return new Response("Weather service unavailable.", { status: response.status === 429 ? 429 : 502,
-        headers: { "X-Weather-Status": [response.status, providerCode].filter(Boolean).join("-") }
-      });
+      console.warn("OpenWeather HTTP status", response.status);
+      return new Response("Weather service unavailable.", { status: response.status === 429 ? 429 : 502 });
     }
-    phase = "read";
     const { name, weather, main, dt } = await response.json();
     return new Response(JSON.stringify({ name, weather, main, dt }), {
       headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" }
     });
   } catch (error) {
     console.warn("OpenWeather request failed", error.name);
-    return new Response("Weather service unavailable.", { status: 502, headers: { "X-Weather-Status": phase } });
+    return new Response("Weather service unavailable.", { status: 502 });
   }
 }
 
