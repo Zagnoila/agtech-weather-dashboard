@@ -16,16 +16,18 @@ async function currentWeather(query, env) {
     units: "imperial", appid: env.OPENWEATHER_API_KEY
   });
   try {
-    const response = await fetch(url, {
-      redirect: "error", signal: AbortSignal.timeout(10000),
-      cf: { cacheTtlByStatus: { "200": 300, "400-599": -1 }, cacheEverything: true }
+    const response = await fetch(url.toString(), {
+      redirect: "error",
+      headers: { Accept: "application/json", "User-Agent": "AgTech-Weather-Dashboard/1.0" }
     });
     if (!response.ok) {
+      console.warn("OpenWeather HTTP status", response.status);
       return new Response("Weather service unavailable.", { status: response.status === 429 ? 429 : 502 });
     }
     const { name, weather, main, dt } = await response.json();
     return Response.json({ name, weather, main, dt }, { headers: { "Cache-Control": "public, max-age=300" } });
-  } catch {
+  } catch (error) {
+    console.warn("OpenWeather request failed", error.name);
     return new Response("Weather service unavailable.", { status: 502 });
   }
 }
