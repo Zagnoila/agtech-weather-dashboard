@@ -1,8 +1,5 @@
 .env
 .env.*
-!.env.example
-dist/
+.vercel/
 node_modules/
 .DS_Store
-public/
-.vercel/

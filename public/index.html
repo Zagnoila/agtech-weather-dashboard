@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Current weather</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #123e2d;
+      color: #123e2d;
+      font-family: Arial, sans-serif;
+    }
+    main { width: 70%; margin: 100px auto 48px; }
+    section {
+      padding: 32px 16px;
+      text-align: center;
+      background: #ffdf72;
+      border-radius: 24px;
+    }
+    h1 { margin: 0; font-size: 2rem; }
+    #temperature, #feels-like { margin: 10px 0; font-size: 1.75rem; font-weight: bold; }
+    #weather-type { margin: 14px 0; }
+    #location { margin-bottom: 0; font-weight: bold; }
+    #status:empty { display: none; }
+    details, footer { margin-top: 16px; color: #ffdf72; }
+    details { padding: 14px 18px; border: 1px solid #829b69; border-radius: 12px; }
+    summary, button { cursor: pointer; font-weight: bold; }
+    fieldset { margin: 16px 0 0; padding: 0; border: 0; }
+    label { display: inline-block; margin: 4px 12px 8px 0; }
+    input, button { padding: 8px; font: inherit; border-radius: 5px; }
+    input { display: block; width: 9rem; margin-top: 4px; }
+    button { background: #ffdf72; color: #123e2d; border: 0; }
+    footer { font-size: .875rem; color: #e4e9dc; }
+    a { color: inherit; }
+    @media (max-width: 640px) {
+      main { width: calc(100% - 32px); margin-top: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section aria-labelledby="title">
+      <h1 id="title">Weather API Example</h1>
+      <div id="weather" hidden>
+        <img id="weather-icon" width="100" height="100" alt="">
+        <p id="temperature"></p>
+        <p id="feels-like"></p>
+        <h2 id="weather-type"></h2>
+        <p id="location"></p>
+      </div>
+      <p id="status" role="status">Getting current weather…</p>
+    </section>
+
+    <details id="settings">
+      <summary>Weather settings</summary>
+      <form id="weather-form">
+        <fieldset aria-label="Coordinates">
+          <label>Latitude <input id="latitude" type="number" min="-90" max="90" step="any" value="40.7128" required></label>
+          <label>Longitude <input id="longitude" type="number" min="-180" max="180" step="any" value="-74.0060" required></label>
+          <button>Get weather</button>
+        </fieldset>
+      </form>
+    </details>
+    <footer>Weather from <a href="https://openweathermap.org/">OpenWeather</a><span id="observation"></span></footer>
+  </main>
+
+  <script>
+    const form = document.getElementById("weather-form");
+    const latitude = document.getElementById("latitude");
+    const longitude = document.getElementById("longitude");
+    const weather = document.getElementById("weather");
+    const settings = document.getElementById("settings");
+    const status = document.getElementById("status");
+    const observation = document.getElementById("observation");
+
+    function showWeather(data) {
+      const { temp, feels_like } = data.main;
+      const { main, icon, description } = data.weather[0];
+      document.getElementById("temperature").textContent = `Temp: ${temp} °F`;
+      document.getElementById("feels-like").textContent = `Feels like: ${feels_like} °F`;
+      document.getElementById("weather-type").textContent = main;
+      document.getElementById("location").textContent = data.name || `${latitude.value}°, ${longitude.value}°`;
+
+      const image = document.getElementById("weather-icon");
+      image.src = `https://openweathermap.org/img/wn/${icon}@2x.png`;
+      image.alt = description;
+      const time = new Date(data.dt * 1000);
+      observation.textContent = " · Observed " + time.toLocaleString([], {dateStyle: "short", timeStyle: "short"});
+      try {
+        sessionStorage.setItem("weather-coordinates", JSON.stringify([latitude.value, longitude.value]));
+      } catch { /* Saving the location is optional. */ }
+      weather.hidden = false;
+      settings.open = false;
+      status.textContent = "";
+    }
+
+    function getWeather() {
+      const fields = form.querySelector("fieldset");
+      fields.disabled = true;
+      weather.hidden = true;
+      observation.textContent = "";
+      status.textContent = "Getting current weather…";
+      const query = new URLSearchParams({ lat: latitude.value, lon: longitude.value });
+
+      fetch("/api/weather?" + query)
+        .then(response => {
+          if (!response.ok) throw new Error("Weather unavailable");
+          return response.json();
+        })
+        .then(showWeather)
+        .catch(() => {
+          status.textContent = "Could not load the weather. Try Get weather again in a moment.";
+          settings.open = true;
+        })
+        .finally(() => { fields.disabled = false; });
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      getWeather();
+    });
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("weather-coordinates"));
+      if (Array.isArray(saved) && saved.length === 2) {
+        [latitude.value, longitude.value] = saved;
+        if (!form.checkValidity()) form.reset();
+      }
+    } catch { /* Use the New York coordinates. */ }
+    getWeather();
+  </script>
+</body>
+</html>
