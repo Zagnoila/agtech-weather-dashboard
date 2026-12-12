@@ -6,5 +6,5 @@
     "build": "node scripts/build.mjs",
     "dev": "node --env-file-if-exists=.env scripts/dev.mjs"
   },
-  "engines": { "node": ">=22" }
+  "engines": { "node": "22.x" }
 }
